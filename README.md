@@ -14,7 +14,7 @@ Benfra Care solves this by giving the pharmacist a structured workflow and givin
 What It Does
 
 1. Pharmacist Workspace — Home
-- Shows demo records created
+- Shows dispensing records created
 - Shows mode: Local / Offline / No API connections
 - One clear action: *+ New dispensing record*
 - Explains the 4-step flow upfront
@@ -23,8 +23,7 @@ What It Does
 
 *Step 1 of 4: Patient Details*
 - Patient name / display name
-- Record reference (optional, e.g. DEMO-001)
-- Data stays in the current browser session. Nothing is sent to a server.
+- Record reference (optional, e.g. App-001)
 
 *Step 2 of 4: Add a Medication*
 Fields adapt to your selection:
@@ -70,7 +69,6 @@ Fields adapt to your selection:
 Key Features
 
 - *100% Offline* — Works with no internet connection
-- *No Backend, No API* — Data stays on the device
 - *Adaptive Forms* — Fields change by dosage form and instruction mode
 - *Colour + Alphabet Coding* — For low-literacy patients
 - *Live Envelope Preview* — What you see is what the patient takes home
@@ -94,8 +92,6 @@ App Flow — Example
 ---
 
 Tech Stack
-
-
 - Runs in any modern mobile browser
 - Designed to become a PWA with IndexedDB persistence
 
