@@ -101,5 +101,4 @@ How To Run
 
 1. Clone the repo:
    ```bash
-   git clone https://github.com/YOUR-USERNAME/benfra-care.git
-   cd benfra-care
+   git clone https://github.com/francisfortune/benfra_care_v1.git
