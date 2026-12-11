@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fbfaf7">
+  <meta name="description" content="Seek Care — clearer medication instructions, pharmacist-approved, patient-friendly.">
+  <title>Seek Care — Smarter pharmacy, healthier lives</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="assets/CSS/general.css">
+  <link rel="stylesheet" href="assets/CSS/index.css">
+
+
+</head>
+<body>
+
+  <!-- ================= TOP BAR ================= -->
+  <header class="topbar">
+    <div class="container topbar__inner">
+      <a href="index.html" class="brand" aria-label="Seek Care home">
+        <div class="brand__mark" aria-hidden="true">S</div>
+        <span class="brand__name">Seek Care</span>
+        <span class="brand__sub">Pharmacist workspace</span>
+      </a>
+      <div class="topbar__right">
+        <div class="pharmacist" title="Signed in as pharmacist">
+          <span class="pharmacist__avatar" data-pharmacist-initial>CK</span>
+          <span>Pharmacist</span>
+          <span class="pharmacist__role">· verified</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+<main>
+
+  <!-- ================= HERO (centered, no envelope) ================= -->
+  <section class="hero hero--centered">
+    <div class="container hero__grid">
+      <div class="hero__content">
+        <div class="eyebrow reveal" data-reveal>Medication communication</div>
+        <h1 class="hero__title reveal" data-reveal>
+          Clear instructions.<br>
+          <em>Every patient.</em><br>
+          Every time.
+        </h1>
+        <p class="hero__lede reveal" data-reveal>
+          Seek Care helps pharmacists turn prescription details into calm, readable, patient-friendly guidance — verified by the pharmacist, ready to hand over.
+        </p>
+        <div class="hero__cta reveal" data-reveal>
+          <a href="login.html" class="btn btn--primary btn--lg">            <span class="btn__icon">＋</span>
+            New dispensing record
+            <span class="btn__arrow">→</span>
+          </a>
+          <span class="hero__hint">Takes about 90 seconds</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= STATS ================= -->
+  <section class="stats">
+    <div class="container">
+      <div class="stats__head stats__head--centered reveal" data-reveal>
+        <div>
+          <h2 class="stats__title">Today at a glance</h2>
+          <p class="stats__sub">Updated live as you work</p>
+        </div>
+      </div>
+
+      <div class="stats__grid">
+        <a href="record.html" class="stat reveal" data-reveal data-stat-card="records" style="--i:0">
+          <div class="stat__top">
+            <div class="stat__icon" aria-hidden="true">▤</div>
+            <div class="stat__arrow" aria-hidden="true">→</div>
+          </div>
+          <span class="stat__value" data-stat="records">
+            <span class="skeleton" aria-hidden="true"></span>
+          </span>
+          <span class="stat__label">Records created</span>
+          <span class="stat__delta" data-stat-delta="records">—</span>
+        </a>
+
+        <a href="record.html" class="stat reveal" data-reveal data-stat-card="patients" style="--i:1">
+          <div class="stat__top">
+            <div class="stat__icon" aria-hidden="true">◉</div>
+            <div class="stat__arrow" aria-hidden="true">→</div>
+          </div>
+          <span class="stat__value" data-stat="patients">
+            <span class="skeleton" aria-hidden="true"></span>
+          </span>
+          <span class="stat__label">Active patients</span>
+          <span class="stat__delta" data-stat-delta="patients">—</span>
+        </a>
+
+        <a href="record.html" class="stat reveal" data-reveal data-stat-card="today" style="--i:2">
+          <div class="stat__top">
+            <div class="stat__icon" aria-hidden="true">✓</div>
+            <div class="stat__arrow" aria-hidden="true">→</div>
+          </div>
+          <span class="stat__value" data-stat="today">
+            <span class="skeleton" aria-hidden="true"></span>
+          </span>
+          <span class="stat__label">Dispensed today</span>
+          <span class="stat__delta" data-stat-delta="today">—</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= HOW IT WORKS ================= -->
+  <section class="how">
+    <div class="container">
+      <div class="how__head reveal" data-reveal>
+        <div class="eyebrow" style="justify-content:center;">The workflow</div>
+        <h2 class="how__title">Four steps from prescription to a clear handover.</h2>
+        <p class="how__lede">
+          Built around how pharmacists actually work at the counter — fast, accurate, and never replacing your clinical judgement.
+        </p>
+      </div>
+
+      <div class="how__steps">
+        <div class="step reveal" data-reveal style="--i:0">
+          <div class="step__num">01</div>
+          <div class="step__title">Enter the prescription</div>
+          <div class="step__desc">Patient name and each medication, captured in structured fields instead of free-text notes.</div>
+        </div>
+        <div class="step reveal" data-reveal style="--i:1">
+          <div class="step__num">02</div>
+          <div class="step__title">Verify guidance</div>
+          <div class="step__desc">Food instructions and labels are proposed, then checked and approved by you before they go any further.</div>
+        </div>
+        <div class="step reveal" data-reveal style="--i:2">
+          <div class="step__num">03</div>
+          <div class="step__title">Review the schedule</div>
+          <div class="step__desc">The proposed schedule traces directly to your inputs — no hidden maths, no altered regimen.</div>
+        </div>
+        <div class="step reveal" data-reveal style="--i:3">
+          <div class="step__num">04</div>
+          <div class="step__title">Print and hand over</div>
+          <div class="step__desc">A colour-coded envelope layout with a clear schedule the patient can follow at home.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= TRUST ================= -->
+  <section class="trust">
+    <div class="container trust__inner">
+      <div class="reveal" data-reveal>
+        <div class="eyebrow">Built for trust</div>
+        <h2 class="trust__title">The pharmacist stays in charge.</h2>
+        <p class="trust__lede">
+          Seek Care is an information-organisation tool, not a clinical decision system. It does not diagnose, recommend doses, check interactions, or alter the regimen. Every retrieved piece of guidance is visibly unverified until you approve it.
+        </p>
+      </div>
+      <div class="trust__items">
+        <div class="trust__item reveal" data-reveal style="--i:0">
+          <div class="trust__check">✓</div>
+          <div class="trust__item-text">
+            <strong>Nothing is printed without your approval</strong>
+            <span>Each medication must be verified before the record can be finalised.</span>
+          </div>
+        </div>
+        <div class="trust__item reveal" data-reveal style="--i:1">
+          <div class="trust__check">✓</div>
+          <div class="trust__item-text">
+            <strong>Traceable schedule</strong>
+            <span>Every time shown on the printout comes from the start time, frequency and duration you entered.</span>
+          </div>
+        </div>
+        <div class="trust__item reveal" data-reveal style="--i:2">
+          <div class="trust__check">✓</div>
+          <div class="trust__item-text">
+            <strong>No hidden transformations</strong>
+            <span>If a time is moved to respect quiet hours, that deviation is shown to you before printing.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= CTA ================= -->
+  <section class="cta-band">
+    <div class="container reveal" data-reveal>
+      <h2 class="cta-band__title">
+        Clearer instructions start with one record.
+      </h2>
+      <p class="cta-band__lede">
+        Try the workflow with a fictional patient. See how the guidance, schedule and envelope come together.
+      </p>
+      <a href="new.html" class="btn btn--primary btn--lg">
+        <span class="btn__icon">＋</span>
+        Start a dispensing record
+        <span class="btn__arrow">→</span>
+      </a>
+    </div>
+  </section>
+
+</main>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="footer">
+    <div class="container footer__inner">
+      <div>© Seek Care · Pharmacist workspace</div>
+      <div class="footer__tagline">Smarter pharmacy. Healthier lives.</div>
+    </div>
+  </footer>
+
+  <!-- ================= TOASTS ================= -->
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+  <script src="assets/Scripts/main.js"></script>
+<script src="assets/Scripts/index.js"></script>
+
+</body>
+</html>

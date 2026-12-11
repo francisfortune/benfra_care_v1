@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fbfaf7">
+  <meta name="description" content="Seek Care — pharmacist workspace dashboard.">
+  <title>Seek Care — Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/CSS/general.css">
+  <link rel="stylesheet" href="assets/CSS/home.css">
+</head>
+<body class="dash-body">
+
+  <!-- ================= FIXED TOP BAR ================= -->
+  <header class="topbar">
+    <div class="container topbar__inner">
+      <a href="dashboard.html" class="brand" aria-label="Dashboard home">
+        <div class="brand__mark" aria-hidden="true" data-pharmacy-initials>SC</div>
+        <div class="brand__text">
+          <span class="brand__name" data-pharmacy-name>Pharmacy</span>
+          <span class="brand__sub">Seek Care</span>
+        </div>
+      </a>
+      <div class="topbar__right">
+        <span class="topbar__date" data-today-date>—</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="dash-main">
+
+    <!-- ================= WELCOME ================= -->
+    <section class="welcome">
+      <div class="container">
+        <div class="welcome__inner">
+          <div class="welcome__text">
+            <h1 class="welcome__title" data-welcome-title>Overview</h1>
+            <p class="welcome__sub">Overview of your pharmacy workflow today</p>
+          </div>
+          <div class="welcome__actions">
+            <a href="new.html" class="btn btn--primary btn--lg">
+              <span class="btn__icon">＋</span>
+              New dispensing record
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= KPI STRIP (3 metrics) ================= -->
+    <section class="kpis">
+      <div class="container">
+        <div class="kpis__grid">
+
+          <a href="records.html?scope=mine" class="kpi">
+            <div class="kpi__row">
+              <span class="kpi__icon" aria-hidden="true">▤</span>
+              <span class="kpi__value" data-stat="records"><span class="skeleton"></span></span>
+            </div>
+            <span class="kpi__label">Records created</span>
+            <span class="kpi__sub">by you</span>
+            <span class="kpi__delta" data-stat-delta="records">—</span>
+          </a>
+
+          <a href="records.html?scope=active" class="kpi">
+            <div class="kpi__row">
+              <span class="kpi__icon" aria-hidden="true">◉</span>
+              <span class="kpi__value" data-stat="patients"><span class="skeleton"></span></span>
+            </div>
+            <span class="kpi__label">Active patients</span>
+            <span class="kpi__sub">course not ended</span>
+            <span class="kpi__delta" data-stat-delta="patients">—</span>
+          </a>
+
+          <a href="records.html?scope=today" class="kpi">
+            <div class="kpi__row">
+              <span class="kpi__icon" aria-hidden="true">✓</span>
+              <span class="kpi__value" data-stat="today"><span class="skeleton"></span></span>
+            </div>
+            <span class="kpi__label">Dispensed today</span>
+            <span class="kpi__sub">by you</span>
+            <span class="kpi__delta" data-stat-delta="today">—</span>
+          </a>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TODAY'S RECORDS ================= -->
+    <section class="recent">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-head__text">
+            <h2 class="section-head__title">Today's records</h2>
+            <p class="section-head__sub">Most recent first</p>
+          </div>
+          <a href="records.html" class="section-head__link">View all <span aria-hidden="true">→</span></a>
+        </div>
+
+        <div class="records records--table">
+          <div class="records__head" role="row">
+            <span role="columnheader">Patient</span>
+            <span role="columnheader">Reference</span>
+            <span role="columnheader">Medications</span>
+            <span role="columnheader">Status</span>
+            <span role="columnheader">Time</span>
+          </div>
+          <div class="records__body" id="records-body">
+            <div class="records__row records__row--skeleton">
+              <span class="skeleton-line"></span>
+              <span class="skeleton-line"></span>
+              <span class="skeleton-line"></span>
+              <span class="skeleton-chip"></span>
+              <span class="skeleton-line"></span>
+            </div>
+            <div class="records__row records__row--skeleton">
+              <span class="skeleton-line"></span>
+              <span class="skeleton-line"></span>
+              <span class="skeleton-line"></span>
+              <span class="skeleton-chip"></span>
+              <span class="skeleton-line"></span>
+            </div>
+            <div class="records__row records__row--skeleton">
+              <span class="skeleton-line"></span>
+              <span class="skeleton-line"></span>
+              <span class="skeleton-line"></span>
+              <span class="skeleton-chip"></span>
+              <span class="skeleton-line"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="records records--cards" id="records-cards">
+          <!-- filled by JS on mobile -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ================= FIXED BOTTOM NAV ================= -->
+  <nav class="dash-nav" aria-label="Dashboard navigation">
+    <div class="dash-nav__inner">
+      <a href="dashboard.html" class="dash-nav__item is-active" aria-current="page">
+        <span class="dash-nav__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M9 21v-6h6v6"/>
+          </svg>
+        </span>
+        <span class="dash-nav__label">Home</span>
+      </a>
+      <a href="records.html" class="dash-nav__item">
+        <span class="dash-nav__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>
+          </svg>
+        </span>
+        <span class="dash-nav__label">Records</span>
+      </a>
+      <a href="envelope.html" class="dash-nav__item">
+        <span class="dash-nav__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>
+          </svg>
+        </span>
+        <span class="dash-nav__label">Envelope</span>
+      </a>
+      <a href="settings.html" class="dash-nav__item">
+        <span class="dash-nav__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9c.14.4.4.73.75.94H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </span>
+        <span class="dash-nav__label">Settings</span>
+      </a>
+    </div>
+  </nav>
+
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+  <script src="assets/Scripts/home.js"></script>
+</body>
+</html>
