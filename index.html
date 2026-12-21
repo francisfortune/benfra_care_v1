@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Seek Care MVP — Dispensing Communication Prototype</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#F0FDFA',
+              100: '#CCFBF1',
+              600: '#0D9488',
+              700: '#0F766E',
+              800: '#115E59',
+              900: '#134E4A'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="css/app.css" />
+  <link rel="stylesheet" href="css/print.css" />
+</head>
+<body class="bg-slate-200 text-slate-900 antialiased selection:bg-teal-100">
+  <!-- Non-dismissible Demo Safety Banner (hidden only in @media print) -->
+  <div id="demo-banner" class="no-print sticky top-0 z-50 bg-amber-900 text-amber-50 text-[11px] font-bold tracking-wide text-center py-1.5 px-3 shadow-sm">
+    DEMO PROTOTYPE — FICTIONAL DATA ONLY (NOT FOR REAL PATIENT DATA)
+  </div>
+
+  <!-- Phone-First App Shell -->
+  <div id="app-shell" class="max-w-[440px] mx-auto min-h-screen bg-slate-50 shadow-2xl flex flex-col relative">
+    <header id="app-header" class="no-print hidden sticky top-[28px] z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-2.5"></header>
+
+    <main id="app-main" class="flex-1 flex flex-col pb-24"></main>
+  </div>
+
+  <!-- Overlays & Portals -->
+  <div id="sheet-root" class="no-print"></div>
+  <div id="modal-root" class="no-print"></div>
+  <div id="test-modal-root" class="no-print"></div>
+  <div id="toast-root" class="no-print fixed bottom-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none w-full max-w-[400px] px-4"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

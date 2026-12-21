@@ -1,0 +1,49 @@
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  html, body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  #app-shell {
+    max-width: 100% !important;
+    width: 100% !important;
+    min-height: auto !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+  }
+
+  #app-main {
+    padding-bottom: 0 !important;
+  }
+
+  #print-envelopes-container {
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .envelope-print-card {
+    page-break-after: always;
+    break-after: page;
+    page-break-inside: avoid;
+    break-inside: avoid;
+    box-shadow: none !important;
+    margin: 0 0 12pt 0 !important;
+    font-size: 10pt !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .envelope-print-card:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+
+  .envelope-print-card h3 {
+    font-size: 14pt !important;
+  }
+}
