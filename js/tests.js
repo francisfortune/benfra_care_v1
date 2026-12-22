@@ -1,4 +1,4 @@
-import { DOSAGE_FORMS, SCHEDULE_MODES, PERIODS, MANDATORY_FOOTER } from './constants.js';
+import { DOSAGE_FORMS, SCHEDULE_MODES, PERIODS, ENVELOPE_WATERMARK } from './constants.js';
 import {
   createMedicationRecord,
   createEnvelopePresentation,
@@ -8,7 +8,8 @@ import {
   computeReferenceSchedule,
   computeSuggestedProposals,
   classifyPeriod,
-  groupEventsForEnvelope
+  groupEventsForEnvelope,
+  formatTime12h
 } from './scheduler.js';
 import { evaluateQuantityComparison } from './quantity.js';
 import { reconcileCodingAssignments } from './coding.js';
@@ -180,9 +181,19 @@ export async function runAllTests() {
       wnMed.name,
       `${wnMed.strengthValue} ${wnMed.strengthUnit}`,
       wnMed.whenNecessaryPhrase,
-      MANDATORY_FOOTER
+      ENVELOPE_WATERMARK
     ].join(' ');
     assert(!/\bprn\b/i.test(renderedText), 'PRN must never appear in patient-facing envelope');
+  });
+
+  await test('9b. 12-hour AM/PM formatting & Liquid default mL unit', () => {
+    assertEqual(formatTime12h('00:00'), '12:00 AM', 'midnight');
+    assertEqual(formatTime12h('08:00'), '8:00 AM', 'morning');
+    assertEqual(formatTime12h('12:00'), '12:00 PM', 'noon');
+    assertEqual(formatTime12h('16:00'), '4:00 PM', 'afternoon');
+    const liq = createMedicationRecord({ dosageForm: DOSAGE_FORMS.LIQUID });
+    assertEqual(liq.strengthUnit, 'mL', 'liquid default strengthUnit');
+    assertEqual(liq.doseUnit, 'mL', 'liquid default doseUnit');
   });
 
   await test('10. Coding stability, uniqueness across 10 meds, and capacity warning on med #11', () => {

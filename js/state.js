@@ -1,4 +1,4 @@
-import { SCREENS, DOSAGE_FORMS, SCHEDULE_MODES, CODING_MODES } from './constants.js';
+import { SCREENS, DOSAGE_FORMS, SCHEDULE_MODES } from './constants.js';
 import {
   createDispensingRecord,
   createMedicationRecord,
@@ -11,6 +11,7 @@ import { evaluateQuantityComparison } from './quantity.js';
 import { reconcileCodingAssignments } from './coding.js';
 
 const STORAGE_KEY = 'seek_care_mvp_v12_session';
+const PERSIST_PREFS_KEY = 'seek_care_mvp_institution_prefs_v1';
 
 function safeReadSession() {
   try {
@@ -27,17 +28,43 @@ function safeWriteSession(snapshot) {
     if (typeof sessionStorage === 'undefined') return;
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
   } catch {
-    // Ignore storage quota errors in demo mode
+    // ignore
+  }
+}
+
+function safeReadPrefs() {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    const raw = localStorage.getItem(PERSIST_PREFS_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function safeWritePrefs(prefs) {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    localStorage.setItem(PERSIST_PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    // ignore
   }
 }
 
 function createInitialState() {
+  const prefs = safeReadPrefs() || {};
   return {
     currentScreen: SCREENS.HOME,
     record: null,
     editingMedId: null,
     activeEnvelopeMedId: null,
-    localHistory: ['Fictimox', 'Zelophen'],
+    institutionName: prefs.institutionName || 'Seek Care Pharmacy',
+    localHistory: Array.isArray(prefs.localHistory) && prefs.localHistory.length
+      ? prefs.localHistory
+      : ['Fictimox', 'Zelophen'],
+    savedCustomAuxLabels: Array.isArray(prefs.savedCustomAuxLabels)
+      ? prefs.savedCustomAuxLabels
+      : [],
     qaFlags: {
       simulateLookupOffline: false,
       simulateFoodOffline: false
@@ -53,7 +80,16 @@ function createInitialState() {
 class Store {
   constructor() {
     const saved = safeReadSession();
-    this.state = saved ? { ...createInitialState(), ...saved } : createInitialState();
+    const initial = createInitialState();
+    this.state = saved
+      ? {
+          ...initial,
+          ...saved,
+          institutionName: initial.institutionName,
+          localHistory: initial.localHistory,
+          savedCustomAuxLabels: initial.savedCustomAuxLabels
+        }
+      : initial;
     this.listeners = new Set();
   }
 
@@ -64,6 +100,14 @@ class Store {
   subscribe(fn) {
     this.listeners.add(fn);
     return () => this.listeners.delete(fn);
+  }
+
+  _persistPrefs() {
+    safeWritePrefs({
+      institutionName: this.state.institutionName,
+      localHistory: this.state.localHistory,
+      savedCustomAuxLabels: this.state.savedCustomAuxLabels
+    });
   }
 
   _notify() {
@@ -81,6 +125,36 @@ class Store {
 
   navigate(screen) {
     this.setState({ currentScreen: screen });
+  }
+
+  setInstitutionName(name) {
+    const trimmed = String(name || '').trim() || 'Seek Care Pharmacy';
+    this.state = { ...this.state, institutionName: trimmed };
+    this._persistPrefs();
+    this._notify();
+  }
+
+  saveCustomAuxLabel(label) {
+    const trimmed = String(label || '').trim();
+    if (!trimmed) return;
+    const existing = this.state.savedCustomAuxLabels || [];
+    if (existing.some((x) => x.toLowerCase() === trimmed.toLowerCase())) return;
+    this.state = {
+      ...this.state,
+      savedCustomAuxLabels: [...existing, trimmed]
+    };
+    this._persistPrefs();
+    this._notify();
+  }
+
+  deleteCustomAuxLabel(label) {
+    const existing = this.state.savedCustomAuxLabels || [];
+    this.state = {
+      ...this.state,
+      savedCustomAuxLabels: existing.filter((x) => x !== label)
+    };
+    this._persistPrefs();
+    this._notify();
   }
 
   setQaFlag(key, value) {
@@ -129,7 +203,7 @@ class Store {
   }
 
   setCodingMode(mode) {
-    if (!this.state.record || !Object.values(CODING_MODES).includes(mode)) return;
+    if (!this.state.record) return;
     const record = {
       ...this.state.record,
       codingMode: mode
@@ -176,11 +250,14 @@ class Store {
       nextHistory.unshift(trimmedName);
     }
 
-    this.setState({
+    this.state = {
+      ...this.state,
       record,
-      localHistory: nextHistory.slice(0, 30),
+      localHistory: nextHistory.slice(0, 50),
       codingCapacityWarnings: { colourCapacityReached, alphabetCapacityReached }
-    });
+    };
+    this._persistPrefs();
+    this._notify();
   }
 
   removeMedication(medId) {
@@ -258,7 +335,6 @@ class Store {
     const today = getLocalTodayISO();
     const record = createDispensingRecord('Amina Okafor (Fictional)');
 
-    // 1. Tablet Fixed Interval (8h, 5 days, crosses 00:00 blocked hours)
     const med1Rule = {
       preset: '8',
       intervalHours: 8,
@@ -271,6 +347,7 @@ class Store {
     const med1 = createMedicationRecord({
       dosageForm: DOSAGE_FORMS.TABLET,
       name: 'Fictimox',
+      brandName: 'Amoxil-Demo',
       nameSource: 'mock_reference',
       strengthValue: 500,
       strengthUnit: 'mg',
@@ -310,7 +387,6 @@ class Store {
     });
     med1.quantityComparison = evaluateQuantityComparison(med1);
 
-    // 2. Liquid Fixed Interval (6h, 4 days, starts 07:00)
     const med2Rule = {
       preset: '6',
       intervalHours: 6,
@@ -323,9 +399,10 @@ class Store {
     const med2 = createMedicationRecord({
       dosageForm: DOSAGE_FORMS.LIQUID,
       name: 'PediClear',
+      brandName: '',
       nameSource: 'mock_reference',
       strengthValue: 120,
-      strengthUnit: 'mg/5mL',
+      strengthUnit: 'mL',
       doseValue: 5,
       doseUnit: 'mL',
       scheduleMode: SCHEDULE_MODES.FIXED_INTERVAL,
@@ -362,10 +439,10 @@ class Store {
     });
     med2.quantityComparison = evaluateQuantityComparison(med2);
 
-    // 3. Capsule When Necessary
     const med3 = createMedicationRecord({
       dosageForm: DOSAGE_FORMS.CAPSULE,
       name: 'Zelophen',
+      brandName: '',
       nameSource: 'mock_reference',
       strengthValue: 400,
       strengthUnit: 'mg',

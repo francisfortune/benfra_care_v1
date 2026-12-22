@@ -5,12 +5,6 @@ import {
   PERIODS
 } from './constants.js';
 
-/**
- * Parses YYYY-MM-DD and HH:MM into a local Date object without UTC offset bugs.
- * @param {string} dateISO
- * @param {string} time24
- * @returns {Date}
- */
 export function parseLocalDateTime(dateISO, time24) {
   const dateParts = String(dateISO || '').split('-').map(Number);
   const timeParts = String(time24 || '').split(':').map(Number);
@@ -35,11 +29,6 @@ export function parseLocalDateTime(dateISO, time24) {
   return dt;
 }
 
-/**
- * Formats a local Date into YYYY-MM-DD and HH:MM.
- * @param {Date} dt
- * @returns {{ dateISO: string, time24: string, hour: number, minute: number }}
- */
 export function formatLocalDateTime(dt) {
   const y = dt.getFullYear();
   const m = String(dt.getMonth() + 1).padStart(2, '0');
@@ -55,12 +44,22 @@ export function formatLocalDateTime(dt) {
 }
 
 /**
- * Computes 1-based calendar day number relative to startDateISO.
- * Uses UTC midnight of calendar dates to avoid DST 23h/25h drift.
- * @param {string} startDateISO
- * @param {string} eventDateISO
- * @returns {number}
+ * Formats a 24-hour "HH:MM" string into 12-hour AM/PM display (e.g. "16:00" -> "4:00 PM").
+ * @param {string} time24
+ * @returns {string}
  */
+export function formatTime12h(time24) {
+  const parts = String(time24 || '').split(':').map(Number);
+  if (parts.length !== 2 || !Number.isInteger(parts[0]) || !Number.isInteger(parts[1])) {
+    return String(time24 || '');
+  }
+  const [h, m] = parts;
+  const period = h >= 12 ? 'PM' : 'AM';
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  const mm = String(m).padStart(2, '0');
+  return `${h12}:${mm} ${period}`;
+}
+
 export function computeCalendarDayNumber(startDateISO, eventDateISO) {
   const [sy, sm, sd] = startDateISO.split('-').map(Number);
   const [ey, em, ed] = eventDateISO.split('-').map(Number);
@@ -69,12 +68,6 @@ export function computeCalendarDayNumber(startDateISO, eventDateISO) {
   return Math.round((eventUtc - startUtc) / 86400000) + 1;
 }
 
-/**
- * Classifies an hour (0–23) into locked v1.2 Time-of-Day periods.
- * Morning: 06:00–11:59 | Afternoon: 12:00–17:59 | Night: 18:00–23:59 | Overnight: 00:00–05:59
- * @param {number} hour
- * @returns {string}
- */
 export function classifyPeriod(hour) {
   if (hour >= 6 && hour <= 11) return PERIODS.MORNING;
   if (hour >= 12 && hour <= 17) return PERIODS.AFTERNOON;
@@ -82,20 +75,10 @@ export function classifyPeriod(hour) {
   return PERIODS.OVERNIGHT;
 }
 
-/**
- * Returns true if hour is inside the blocked period (00:00–05:59).
- * @param {number} hour
- * @returns {boolean}
- */
 export function isBlockedHour(hour) {
   return hour >= BLOCKED_HOUR_START && hour < BLOCKED_HOUR_END;
 }
 
-/**
- * Formats signed deviation minutes (e.g., +150 -> "+2h 30m", -30 -> "-30m").
- * @param {number} minutes
- * @returns {string}
- */
 export function formatDeviationMinutes(minutes) {
   if (!minutes) return '0m';
   const sign = minutes > 0 ? '+' : '-';
@@ -107,11 +90,6 @@ export function formatDeviationMinutes(minutes) {
   return `${sign}${m}m`;
 }
 
-/**
- * Builds a ScheduleEvent from a timestamp and reference comparison data.
- * @param {object} params
- * @returns {object}
- */
 function buildEvent({
   doseIndex,
   startDateISO,
@@ -163,11 +141,6 @@ function buildEvent({
   };
 }
 
-/**
- * Computes the exact, deterministic Reference Schedule without any rounding or silent shifts.
- * @param {{ intervalHours: number, startDate: string, startTime: string, durationDays: number }} frequencyRule
- * @returns {{ events: Array, totalDoses: number, blockedHourCount: number, crossesMidnightCount: number, isExact: boolean }}
- */
 export function computeReferenceSchedule(frequencyRule) {
   const intervalHours = Number(frequencyRule?.intervalHours);
   const durationDays = Number(frequencyRule?.durationDays);
@@ -224,12 +197,6 @@ export function computeReferenceSchedule(frequencyRule) {
   };
 }
 
-/**
- * Generates transparent schedule proposals respecting the 00:00–05:59 blocked period.
- * @param {object} referenceSchedule
- * @param {object} frequencyRule
- * @returns {Array<object>}
- */
 export function computeSuggestedProposals(referenceSchedule, frequencyRule) {
   const refEvents = referenceSchedule?.events || [];
   if (refEvents.length === 0) return [];
@@ -247,13 +214,12 @@ export function computeSuggestedProposals(referenceSchedule, frequencyRule) {
         badge: 'Matches Exact Reference Schedule',
         hasDeviations: false,
         hasSevereConflict: false,
-        description: 'All doses fall between 06:00 and 23:59. No adjustments needed.',
+        description: 'All doses fall between 6:00 AM and 11:59 PM. No adjustments needed.',
         events: refEvents.map((e) => ({ ...e }))
       }
     ];
   }
 
-  // Proposal A: Shift Blocked Doses to 06:00 — Anchor Rest
   const proposalAEvents = [];
   let prevAMs = null;
   let hasSevereA = false;
@@ -284,7 +250,6 @@ export function computeSuggestedProposals(referenceSchedule, frequencyRule) {
     prevAMs = targetMs;
   }
 
-  // Proposal B: Cascade From 06:00 — Preserve Interval Forward
   const proposalBEvents = [];
   let prevBMs = null;
   let currentBMs = refEvents[0].timestampMs;
@@ -314,33 +279,25 @@ export function computeSuggestedProposals(referenceSchedule, frequencyRule) {
   return [
     {
       proposalId: 'proposal_1',
-      title: 'Option A: Shift Blocked Doses to 06:00 (Anchor Rest)',
+      title: 'Option A: Shift Blocked Doses to 6:00 AM (Anchor Rest)',
       badge: 'Proposed Adjustment (Contains Deviations — Pharmacist Review Required)',
       hasDeviations: true,
       hasSevereConflict: hasSevereA,
-      description: 'Moves 00:00–05:59 doses to 06:00 on the same day while keeping all other doses at their exact reference times.',
+      description: 'Moves 12:00 AM–5:59 AM doses to 6:00 AM on the same day while keeping all other doses at their exact reference times.',
       events: proposalAEvents
     },
     {
       proposalId: 'proposal_2',
-      title: 'Option B: Cascade From 06:00 (Preserve Interval Forward)',
+      title: 'Option B: Cascade From 6:00 AM (Preserve Interval Forward)',
       badge: 'Proposed Adjustment (Contains Deviations — Pharmacist Review Required)',
       hasDeviations: true,
       hasSevereConflict: false,
-      description: 'Moves any 00:00–05:59 dose to 06:00 and shifts subsequent doses forward by the prescribed interval.',
+      description: 'Moves any 12:00 AM–5:59 AM dose to 6:00 AM and shifts subsequent doses forward by the prescribed interval.',
       events: proposalBEvents
     }
   ];
 }
 
-/**
- * Recomputes deviation & elapsed metadata after a pharmacist manually edits a single dose time.
- * @param {Array<object>} events
- * @param {number} doseIndex
- * @param {string} newTime24
- * @param {object} frequencyRule
- * @returns {Array<object>}
- */
 export function applyManualTimeEdit(events, doseIndex, newTime24, frequencyRule) {
   const expectedStepMinutes = Math.round(Number(frequencyRule.intervalHours) * 60);
   const startDate = frequencyRule.startDate;
@@ -367,12 +324,6 @@ export function applyManualTimeEdit(events, doseIndex, newTime24, frequencyRule)
   return updated;
 }
 
-/**
- * Groups approved events into Day-by-Day grid (<= 7 days) or compact Summary Print (> 7 days).
- * @param {Array<object>} events
- * @param {number} durationDays
- * @returns {{ mode: 'day_grid'|'summary_print', days: Array<object>, summaryLines: Array<string> }}
- */
 export function groupEventsForEnvelope(events, durationDays) {
   const dayMap = new Map();
 
@@ -389,8 +340,9 @@ export function groupEventsForEnvelope(events, durationDays) {
       });
     }
     const bucket = dayMap.get(evt.dayNumber);
-    bucket[evt.period].push(evt.time24);
-    bucket.allTimes.push(`${evt.time24} (${evt.period})`);
+    const displayTime = formatTime12h(evt.time24);
+    bucket[evt.period].push(displayTime);
+    bucket.allTimes.push(`${displayTime} (${evt.period})`);
   }
 
   const days = Array.from(dayMap.values()).sort((a, b) => a.dayNumber - b.dayNumber);

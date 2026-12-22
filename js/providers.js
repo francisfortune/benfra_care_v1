@@ -10,14 +10,14 @@ const MOCK_REFERENCE_CATALOGUE = [
   { name: 'Cardivex', defaultForm: 'capsule', defaultStrength: 10, defaultUnit: 'mg' },
   { name: 'Lumetra-F', defaultForm: 'tablet', defaultStrength: 20, defaultUnit: 'mg' },
   { name: 'Gastrocalm', defaultForm: 'capsule', defaultStrength: 20, defaultUnit: 'mg' },
-  { name: 'PediClear', defaultForm: 'liquid', defaultStrength: 120, defaultUnit: 'mg/5mL' },
+  { name: 'PediClear', defaultForm: 'liquid', defaultStrength: 120, defaultUnit: 'mL' },
   { name: 'Neurosol', defaultForm: 'capsule', defaultStrength: 75, defaultUnit: 'mg' },
-  { name: 'Respivair', defaultForm: 'liquid', defaultStrength: 2, defaultUnit: 'mg/5mL' },
+  { name: 'Respivair', defaultForm: 'liquid', defaultStrength: 5, defaultUnit: 'mL' },
   { name: 'Doloquell', defaultForm: 'tablet', defaultStrength: 500, defaultUnit: 'mg' },
   { name: 'Glucostead', defaultForm: 'tablet', defaultStrength: 850, defaultUnit: 'mg' },
   { name: 'Vascopress', defaultForm: 'tablet', defaultStrength: 5, defaultUnit: 'mg' },
   { name: 'Bactroshield', defaultForm: 'capsule', defaultStrength: 250, defaultUnit: 'mg' },
-  { name: 'SootheDerm', defaultForm: 'liquid', defaultStrength: 10, defaultUnit: 'mg/mL' }
+  { name: 'SootheDerm', defaultForm: 'liquid', defaultStrength: 10, defaultUnit: 'mL' }
 ];
 
 const MOCK_FOOD_PROFILES = {
@@ -82,22 +82,36 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+async function fetchOnlineDrugNames(query) {
+  if (typeof fetch === 'undefined' || !query || query.length < 2) return [];
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 1400);
+  try {
+    const url = `https://clinicaltables.nlm.nih.gov/api/rxterms/v3/search?terms=${encodeURIComponent(query)}&maxList=6`;
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) return [];
+    const data = await res.json();
+    const names = Array.isArray(data?.[1]) ? data[1] : [];
+    return names.map((name) => ({
+      name: String(name).trim(),
+      source: 'online_reference'
+    }));
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export const MedicationLookupProvider = {
-  /**
-   * Searches local history first, then mock reference catalogue.
-   * Never accepts patientName or patient identifiers.
-   * @param {string} query
-   * @param {Array<string>} localHistory
-   * @param {{ simulateOffline?: boolean, delayMs?: number }} options
-   */
   async search(query, localHistory = [], options = {}) {
-    const delayMs = options.delayMs ?? 150;
+    const delayMs = options.delayMs ?? 120;
     if (delayMs > 0) await sleep(delayMs);
 
     const q = String(query || '').trim().toLowerCase();
     const localMatches = (localHistory || [])
       .filter((name) => !q || name.toLowerCase().includes(q))
-      .slice(0, 5)
+      .slice(0, 6)
       .map((name) => ({
         name,
         source: 'local_history'
@@ -111,32 +125,32 @@ export const MedicationLookupProvider = {
       };
     }
 
-    const externalMatches = MOCK_REFERENCE_CATALOGUE
+    const mockMatches = MOCK_REFERENCE_CATALOGUE
       .filter((item) => !q || item.name.toLowerCase().includes(q))
-      .slice(0, 8)
+      .slice(0, 6)
       .map((item) => ({
         ...item,
         source: 'mock_reference'
       }));
 
+    const onlineMatches = q.length >= 2 ? await fetchOnlineDrugNames(q) : [];
+    const seen = new Set(mockMatches.map((m) => m.name.toLowerCase()));
+    const combinedExternal = [
+      ...mockMatches,
+      ...onlineMatches.filter((m) => !seen.has(m.name.toLowerCase()))
+    ].slice(0, 10);
+
     return {
       status: 'ok',
       localMatches,
-      externalMatches
+      externalMatches: combinedExternal
     };
   }
 };
 
 export const FoodEvidenceProvider = {
-  /**
-   * Fetches source-first food evidence and 5 equivalent paraphrases.
-   * Never accepts patientName or patient identifiers.
-   * @param {string} medicationName
-   * @param {string} strengthString
-   * @param {{ simulateOffline?: boolean, delayMs?: number }} options
-   */
   async fetchFoodGuidance(medicationName, strengthString = '', options = {}) {
-    const delayMs = options.delayMs ?? 150;
+    const delayMs = options.delayMs ?? 120;
     if (delayMs > 0) await sleep(delayMs);
 
     if (options.simulateOffline) {

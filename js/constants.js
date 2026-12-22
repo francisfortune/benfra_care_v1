@@ -1,7 +1,7 @@
 export const APP_NAME = 'Seek Care';
 export const APP_TAGLINE = 'Smarter Pharmacy. Healthier Lives.';
 export const DEMO_BANNER_TEXT = 'DEMO PROTOTYPE — FICTIONAL DATA ONLY (NOT FOR REAL PATIENT DATA)';
-export const MANDATORY_FOOTER = 'Produced by CK';
+export const ENVELOPE_WATERMARK = 'Seek Care Dispensing Envelope';
 
 export const DOSAGE_FORMS = Object.freeze({
   TABLET: 'tablet',
@@ -19,6 +19,7 @@ export const STRENGTH_UNITS = Object.freeze([
   'mg',
   'mcg',
   'g',
+  'mL',
   'mg/5mL',
   'mg/mL',
   'IU'
@@ -46,7 +47,7 @@ export const PERIOD_LABELS = Object.freeze({
   morning: 'Morning',
   afternoon: 'Afternoon',
   night: 'Night',
-  overnight: 'Overnight (00:00–05:59)'
+  overnight: 'Overnight (12:00 AM–5:59 AM)'
 });
 
 export const CODING_MODES = Object.freeze({

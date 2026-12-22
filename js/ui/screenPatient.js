@@ -7,7 +7,7 @@ export function renderScreenPatient(container, state) {
 
   container.innerHTML = `
     <div class="flex-1 flex flex-col justify-between">
-      <div class="p-5 space-y-5">
+      <div class="p-4 md:p-6 space-y-5 max-w-xl mx-auto w-full">
         <div>
           <span class="text-[11px] font-bold uppercase tracking-wider text-teal-700">Step 1 of 7</span>
           <h2 class="text-xl font-extrabold text-slate-900 mt-0.5">Patient Setup</h2>
@@ -16,7 +16,7 @@ export function renderScreenPatient(container, state) {
           </p>
         </div>
 
-        <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+        <div class="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
           <label for="patient-name-input" class="block text-sm font-bold text-slate-800">
             Patient Full Name <span class="text-rose-600">*</span>
           </label>
@@ -32,11 +32,11 @@ export function renderScreenPatient(container, state) {
         </div>
       </div>
 
-      <div class="sticky-action-bar px-4 py-3 flex items-center justify-between gap-3">
+      <div class="sticky-action-bar px-4 md:px-6 py-3 flex items-center justify-between gap-3">
         <button type="button" id="btn-patient-back" class="touch-target px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-700 hover:bg-slate-50">
           Back
         </button>
-        <button type="button" id="btn-patient-next" class="touch-target flex-1 py-2.5 px-5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-bold">
+        <button type="button" id="btn-patient-next" class="touch-target flex-1 md:flex-none md:min-w-[240px] py-2.5 px-5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-bold">
           Continue to Medication
         </button>
       </div>

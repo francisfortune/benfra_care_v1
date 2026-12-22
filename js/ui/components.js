@@ -1,8 +1,7 @@
 import {
   CODING_MODES,
   DOSAGE_FORMS,
-  MANDATORY_FOOTER,
-  PERIOD_LABELS,
+  ENVELOPE_WATERMARK,
   SCHEDULE_MODES
 } from '../constants.js';
 import { groupEventsForEnvelope } from '../scheduler.js';
@@ -46,17 +45,25 @@ export function renderCodingBadge(assignment, codingMode = CODING_MODES.BOTH, si
 
 /**
  * Shared WYSIWYG Envelope Renderer used by both Envelope Editor and Print Preview.
- * Never mutates MedicationRecord and never outputs "PRN".
+ * Mandatory (non-hideable): Institution Name, Medication Name & Strength, Schedule,
+ * Colour/Alphabet Coding Badge, and Seek Care Dispensing Envelope Watermark.
  */
 export function renderEnvelopeCardHtml(med, presentation, assignment, codingMode, options = {}) {
-  const { patientName = '', isPrint = false } = options;
-  const pres = presentation || {
+  const {
+    patientName = '',
+    institutionName = 'Seek Care Pharmacy',
+    isPrint = false
+  } = options;
+
+  const pres = {
+    showPatientName: true,
     showDosageForm: true,
+    showBrandName: true,
     showFoodInstruction: true,
     showAuxiliaryLabels: true,
-    showCodingBadge: true,
     showQuantityDetails: true,
-    showSunMoonIcons: true
+    showSunMoonIcons: true,
+    ...(presentation || {})
   };
 
   const isWhenNecessary = med.scheduleMode === SCHEDULE_MODES.WHEN_NECESSARY;
@@ -64,7 +71,6 @@ export function renderEnvelopeCardHtml(med, presentation, assignment, codingMode
   const formLabel = med.dosageForm ? med.dosageForm.charAt(0).toUpperCase() + med.dosageForm.slice(1) : '';
   const dosePlural = Number(med.doseValue) === 1 ? med.doseUnit : `${med.doseUnit}s`;
 
-  // Prescribed instruction summary (always mandatory)
   let instructionSummary = '';
   if (isWhenNecessary) {
     instructionSummary = escapeHtml(med.whenNecessaryPhrase || `Take ${med.doseValue} ${dosePlural} when necessary.`);
@@ -74,7 +80,6 @@ export function renderEnvelopeCardHtml(med, presentation, assignment, codingMode
     instructionSummary = `Take ${escapeHtml(med.doseValue)} ${escapeHtml(dosePlural)} every ${escapeHtml(interval)} hour${Number(interval) === 1 ? '' : 's'} for ${escapeHtml(days)} day${Number(days) === 1 ? '' : 's'}.`;
   }
 
-  // Schedule Table / Summary
   let scheduleSectionHtml = '';
   if (!isWhenNecessary) {
     const events = med.approvedSchedule?.events || [];
@@ -119,7 +124,7 @@ export function renderEnvelopeCardHtml(med, presentation, assignment, codingMode
           <ul class="space-y-1 text-xs font-medium text-slate-900">
             ${grouped.summaryLines.map((line) => `<li>• ${escapeHtml(line)}</li>`).join('')}
           </ul>
-          ${hasOvernight ? `<p class="mt-1.5 text-[10px] font-semibold text-amber-900">Includes Overnight (00:00–05:59) approved doses.</p>` : ''}
+          ${hasOvernight ? `<p class="mt-1.5 text-[10px] font-semibold text-amber-900">Includes Overnight (12:00 AM–5:59 AM) approved doses.</p>` : ''}
         </div>
       `;
     }
@@ -164,16 +169,22 @@ export function renderEnvelopeCardHtml(med, presentation, assignment, codingMode
 
   return `
     <article class="envelope-print-card bg-white border-2 border-slate-900 rounded-xl p-4 shadow-sm ${isPrint ? 'print-card-spacing' : ''}" data-med-id="${escapeHtml(med.id)}">
-      <!-- Top Row: Patient + Coding Badge -->
+      <!-- Mandatory Institution Header -->
+      <div class="text-[11px] font-extrabold uppercase tracking-wider text-teal-900 border-b border-slate-200 pb-1.5 mb-2 flex items-center justify-between">
+        <span>${escapeHtml(institutionName || 'Seek Care Pharmacy')}</span>
+      </div>
+
+      <!-- Top Row: Patient (optional) + Med Name/Strength (mandatory) + Coding Badge (mandatory) -->
       <div class="flex items-start justify-between gap-3 border-b border-slate-300 pb-2.5">
         <div class="min-w-0 flex-1">
-          ${patientName ? `<div class="text-[11px] font-bold uppercase tracking-wider text-slate-600 truncate">Patient: ${escapeHtml(patientName)}</div>` : ''}
+          ${pres.showPatientName && patientName ? `<div class="text-[11px] font-bold uppercase tracking-wider text-slate-600 truncate">Patient: ${escapeHtml(patientName)}</div>` : ''}
           <h3 class="text-lg font-extrabold text-slate-950 leading-tight break-words">
             ${escapeHtml(med.name)} <span class="font-bold text-slate-800">${escapeHtml(med.strengthValue)} ${escapeHtml(med.strengthUnit)}</span>
           </h3>
+          ${pres.showBrandName && med.brandName ? `<div class="text-xs font-semibold text-slate-700 mt-0.5">Brand: ${escapeHtml(med.brandName)}</div>` : ''}
           ${pres.showDosageForm ? `<div class="text-xs font-semibold text-slate-600 mt-0.5">Form: ${escapeHtml(formLabel)}</div>` : ''}
         </div>
-        ${pres.showCodingBadge ? renderCodingBadge(assignment, codingMode, 'lg') : ''}
+        ${renderCodingBadge(assignment, codingMode, 'lg')}
       </div>
 
       <!-- Mandatory Prescribed Instruction Summary -->
@@ -181,7 +192,7 @@ export function renderEnvelopeCardHtml(med, presentation, assignment, codingMode
         <p class="text-sm font-bold text-slate-950 leading-snug">${instructionSummary}</p>
       </div>
 
-      <!-- Schedule Table / Summary / When Necessary -->
+      <!-- Mandatory Schedule Table / Summary / When Necessary -->
       ${scheduleSectionHtml}
 
       <!-- Optional Food Guidance -->
@@ -193,10 +204,9 @@ export function renderEnvelopeCardHtml(med, presentation, assignment, codingMode
       <!-- Optional Quantity Details -->
       ${qtyHtml}
 
-      <!-- Mandatory Non-Removable Footer -->
-      <footer class="mt-3 pt-2 border-t border-slate-300 flex items-center justify-between text-[10px] font-bold text-slate-600">
-        <span>Seek Care Dispensing Envelope</span>
-        <span class="text-slate-900">${MANDATORY_FOOTER}</span>
+      <!-- Mandatory Watermark Footer -->
+      <footer class="mt-3 pt-2 border-t border-slate-300 flex items-center justify-center text-[10px] font-bold tracking-wider uppercase text-slate-500">
+        <span>${ENVELOPE_WATERMARK}</span>
       </footer>
     </article>
   `;
@@ -265,7 +275,7 @@ export async function showTestRunnerModal() {
 
   root.innerHTML = `
     <div class="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
-      <div class="bg-white rounded-2xl max-w-[420px] w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200">
+      <div class="bg-white rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200">
         <div class="p-4 border-b border-slate-200 flex items-center justify-between">
           <h3 class="text-base font-bold text-slate-900">Automated Unit Test Suite</h3>
           <button type="button" id="close-test-modal" class="touch-target px-3 py-1 rounded-lg text-sm font-bold text-slate-500 hover:bg-slate-100">✕</button>

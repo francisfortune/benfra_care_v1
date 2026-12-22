@@ -1,20 +1,11 @@
 import { DOSAGE_FORMS, DOSE_UNITS_BY_FORM, SCHEDULE_MODES, CODING_MODES } from './constants.js';
 
-/**
- * Generates a lightweight unique ID with a domain prefix.
- * @param {string} prefix
- * @returns {string}
- */
 export function createId(prefix = 'id') {
   const rand = Math.random().toString(36).slice(2, 8);
   const time = Date.now().toString(36);
   return `${prefix}_${time}_${rand}`;
 }
 
-/**
- * Returns today's local date as YYYY-MM-DD.
- * @returns {string}
- */
 export function getLocalTodayISO() {
   const now = new Date();
   const y = now.getFullYear();
@@ -23,11 +14,6 @@ export function getLocalTodayISO() {
   return `${y}-${m}-${d}`;
 }
 
-/**
- * Creates a fresh DispensingRecord.
- * @param {string} fullName
- * @returns {object}
- */
 export function createDispensingRecord(fullName = '') {
   return {
     id: createId('pat'),
@@ -47,28 +33,23 @@ export function createDispensingRecord(fullName = '') {
 }
 
 /**
- * Creates a fresh EnvelopePresentation for a medication ID.
- * @param {string} medicationId
- * @returns {object}
+ * EnvelopePresentation: Mandatory elements (Institution Name, Med Name & Strength,
+ * Schedule, Colour/Alphabet Coding Badge, Seek Care Watermark) have no hide toggle.
  */
 export function createEnvelopePresentation(medicationId) {
   return {
     medicationId,
+    showPatientName: true,
     showDosageForm: true,
+    showBrandName: true,
     showFoodInstruction: true,
     showAuxiliaryLabels: true,
-    showCodingBadge: true,
     showQuantityDetails: true,
     showSunMoonIcons: true,
     customNotesOrder: ['schedule', 'food', 'labels', 'quantity']
   };
 }
 
-/**
- * Creates a fresh MedicationRecord.
- * @param {object} overrides
- * @returns {object}
- */
 export function createMedicationRecord(overrides = {}) {
   const dosageForm = overrides.dosageForm || DOSAGE_FORMS.TABLET;
   const doseUnit = DOSE_UNITS_BY_FORM[dosageForm] || 'tablet';
@@ -78,9 +59,10 @@ export function createMedicationRecord(overrides = {}) {
     id,
     dosageForm,
     name: '',
+    brandName: '',
     nameSource: 'manual',
     strengthValue: '',
-    strengthUnit: dosageForm === DOSAGE_FORMS.LIQUID ? 'mg/5mL' : 'mg',
+    strengthUnit: dosageForm === DOSAGE_FORMS.LIQUID ? 'mL' : 'mg',
     doseValue: dosageForm === DOSAGE_FORMS.LIQUID ? 5 : 1,
     doseUnit,
     scheduleMode: SCHEDULE_MODES.FIXED_INTERVAL,
@@ -128,11 +110,6 @@ export function createMedicationRecord(overrides = {}) {
   };
 }
 
-/**
- * Validates a MedicationRecord form inputs before scheduling/saving.
- * @param {object} med
- * @returns {{ valid: boolean, errors: Record<string, string> }}
- */
 export function validateMedicationInputs(med) {
   const errors = {};
 
@@ -188,12 +165,6 @@ export function validateMedicationInputs(med) {
   };
 }
 
-/**
- * Computes a deterministic hash of all authoritative medications and presentations
- * so any edit after finalApproval automatically marks the record STALE.
- * @param {object} record
- * @returns {string}
- */
 export function computeRecordHash(record) {
   const payload = JSON.stringify({
     fullName: record.fullName,
@@ -202,6 +173,7 @@ export function computeRecordHash(record) {
       id: m.id,
       dosageForm: m.dosageForm,
       name: m.name,
+      brandName: m.brandName || '',
       strengthValue: m.strengthValue,
       strengthUnit: m.strengthUnit,
       doseValue: m.doseValue,
