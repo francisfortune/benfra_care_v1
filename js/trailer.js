@@ -1,4 +1,27 @@
-const gsap = window.gsap;
+const gsap = window.gsap || {
+  to(el, vars) {
+    if (!el) return;
+    const dur = vars.duration ?? 0.5;
+    el.style.transition = `transform ${dur}s cubic-bezier(0.22,1,0.36,1), opacity ${dur}s ease`;
+    if (vars.opacity !== undefined) el.style.opacity = String(vars.opacity);
+    if (vars.pointerEvents !== undefined) el.style.pointerEvents = vars.pointerEvents;
+    if (vars.x !== undefined || vars.y !== undefined || vars.scale !== undefined) {
+      const x = vars.x ?? 0;
+      const y = vars.y ?? 0;
+      const s = vars.scale ?? 1;
+      el.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${s})`;
+    }
+    if (typeof vars.onComplete === 'function') setTimeout(vars.onComplete, dur * 1000);
+  },
+  fromTo(el, fromVars, toVars) {
+    if (!el) return;
+    el.style.transition = 'none';
+    el.style.opacity = String(fromVars.opacity ?? 1);
+    el.style.transform = `translate3d(${fromVars.x ?? 0}px, ${fromVars.y ?? 0}px, 0) scale(${fromVars.scale ?? 1})`;
+    void el.offsetWidth;
+    this.to(el, { ...toVars, x: fromVars.x ?? 0, y: fromVars.y ?? 0 });
+  }
+};
 const rig = document.getElementById('camera-rig');
 const iframe = document.getElementById('app-frame');
 const cursor = document.getElementById('cine-cursor');

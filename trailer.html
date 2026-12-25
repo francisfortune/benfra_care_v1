@@ -6,6 +6,10 @@
   <title>Seek Care — Schedule Module v1.3 Product Trailer</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script>
+    // Clear any previous session draft before the embedded app iframe loads
+    try { sessionStorage.removeItem('seek_care_mvp_v12_session'); } catch {}
+  </script>
   <style>
     html, body {
       margin: 0;
@@ -41,8 +45,8 @@
 
     #device-frame {
       position: relative;
-      width: 820px;
-      height: 760px;
+      width: min(820px, 90vw);
+      height: min(740px, 84vh);
       border-radius: 28px;
       padding: 10px;
       background: linear-gradient(145deg, #334155, #0f172a);
