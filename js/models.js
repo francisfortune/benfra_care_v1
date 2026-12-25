@@ -85,6 +85,7 @@ export function createMedicationRecord(overrides = {}) {
     },
     calculatedSchedule: null,
     scheduleProposals: [],
+    schedule: null,
     approvedSchedule: {
       status: 'pending',
       sourceType: null,

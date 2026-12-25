@@ -11,6 +11,7 @@ import {
   groupEventsForEnvelope,
   formatTime12h
 } from './scheduler.js';
+import { SeekSchedule, isMinuteInSleep, toMin } from './seekSchedule.js';
 import { evaluateQuantityComparison } from './quantity.js';
 import { reconcileCodingAssignments } from './coding.js';
 import { store } from './state.js';
@@ -255,6 +256,85 @@ export async function runAllTests() {
     assertEqual(store.isRecordApprovalValid(), false, 'record approval invalid / stale');
     assert(computeRecordHash(store.getState().record) !== rec.finalApproval.recordHash, 'hash changed');
     store.resetDemo();
+  });
+
+  await test('TRD T1–T2: 6h start 08:00 3d Exact (11 doses, 2 in sleep) & Option A (3,4,4; 2h gap)', () => {
+    const t1 = SeekSchedule.build({
+      intervalHours: 6,
+      startTime: '08:00',
+      durationDays: 3,
+      sleep: { enabled: true, from: '00:00', to: '06:00' },
+      mode: 'exact'
+    });
+    assertEqual(t1.totals.scheduled, 11, 'T1 total');
+    assertEqual(t1.totals.scheduledInSleep, 2, 'T1 inSleep');
+    assertEqual(t1.days[1].doses.map((d) => d.time).join(','), '02:00,08:00,14:00,20:00', 'T1 Day 2');
+
+    const t2 = SeekSchedule.build({
+      intervalHours: 6,
+      startTime: '08:00',
+      durationDays: 3,
+      sleep: { enabled: true, from: '00:00', to: '06:00' },
+      mode: 'A'
+    });
+    assertEqual(t2.days.map((d) => d.kept).join(','), '3,4,4', 'T2 kept per day');
+    assertEqual(t2.days[1].doses[1].gapMinutes, 120, 'T2 Day 2 06:00->08:00 2h gap');
+  });
+
+  await test('TRD T3–T4: 8h start 08:00 3d Fresh start (6 kept, 2 ignored, 16h gap) & edited 07:30 (15h 30m)', () => {
+    const t3 = SeekSchedule.build({
+      intervalHours: 8,
+      startTime: '08:00',
+      durationDays: 3,
+      sleep: { enabled: true, from: '00:00', to: '06:00' },
+      mode: 'fresh'
+    });
+    assertEqual(t3.totals.scheduled, 6, 'T3 kept');
+    assertEqual(t3.totals.ignored, 2, 'T3 ignored');
+    assertEqual(t3.days[1].doses[0].ignored, true, 'T3 Day 2 00:00 ignored');
+    assertEqual(t3.days[1].doses[1].gapMinutes, 960, 'T3 Day 2 08:00 16h gap');
+
+    const t4 = SeekSchedule.build({
+      intervalHours: 8,
+      startTime: '08:00',
+      durationDays: 3,
+      sleep: { enabled: true, from: '00:00', to: '06:00' },
+      mode: 'fresh',
+      freshStart: '07:30'
+    });
+    assertEqual(t4.days[1].doses.map((d) => d.time).join(','), '00:00,07:30,15:30,23:30', 'T4 Day 2 times');
+    assertEqual(t4.days[1].doses[1].gapMinutes, 930, 'T4 15h 30m gap');
+    assertEqual(t4.days[1].doses[2].gapMinutes, 480, 'T4 8h gap');
+  });
+
+  await test('TRD T5–T6: Sleep window [from, to) & midnight wrap', () => {
+    const w5 = { enabled: true, from: '12:01', to: '13:30' };
+    assertEqual(isMinuteInSleep(toMin('12:00'), w5), false, '12:00 outside');
+    assertEqual(isMinuteInSleep(toMin('12:01'), w5), true, '12:01 inside');
+    assertEqual(isMinuteInSleep(toMin('13:29'), w5), true, '13:29 inside');
+    assertEqual(isMinuteInSleep(toMin('13:30'), w5), false, '13:30 outside');
+
+    const w6 = { enabled: true, from: '22:30', to: '06:30' };
+    assertEqual(isMinuteInSleep(toMin('23:00'), w6), true, '23:00 inside wrap');
+  });
+
+  await test('TRD T7, T9, T10, T11: Start suggestions (8h, 12h, 6h) & 24h fallback', () => {
+    const t7 = SeekSchedule.build({ intervalHours: 8, startTime: '10:00', durationDays: 3, sleep: { enabled: true, from: '00:00', to: '06:00' } });
+    assertEqual(t7.starts.perfect, true, 'T7 perfect');
+    assertEqual(t7.starts.ranges.map((r) => r.label).join(', '), '06:00 to 07:59, 14:00 to 15:59, 22:00 to 23:59', 'T7 ranges');
+    assertEqual(t7.totals.exactInSleep, 2, 'T7 start 10:00 puts 2 doses inside');
+
+    const t9 = SeekSchedule.build({ intervalHours: 12, startTime: '08:00', durationDays: 3, sleep: { enabled: true, from: '00:00', to: '06:00' } });
+    assertEqual(t9.starts.ranges.map((r) => r.label).join(', '), '06:00 to 11:59, 18:00 to 23:59', 'T9 ranges');
+
+    const t10 = SeekSchedule.build({ intervalHours: 6, startTime: '08:00', durationDays: 3, sleep: { enabled: true, from: '00:00', to: '06:00' } });
+    assertEqual(t10.starts.perfect, false, 'T10 not perfect');
+    assertEqual(t10.starts.minHits, 2, 'T10 minHits=2');
+    assertEqual(t10.options.length, 5, 'T10 5 options');
+
+    const t11 = SeekSchedule.build({ intervalHours: 24, startTime: '08:00', durationDays: 3, sleep: { enabled: true, from: '00:00', to: '06:00' }, mode: 'fresh' });
+    assertEqual(t11.mode, 'exact', 'T11 24h falls back to exact');
+    assertEqual(t11.options.join(','), 'exact', 'T11 only exact');
   });
 
   const passedCount = results.filter((r) => r.passed).length;

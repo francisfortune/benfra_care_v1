@@ -14,10 +14,11 @@ import {
   validateMedicationInputs
 } from '../models.js';
 import { MedicationLookupProvider } from '../providers.js';
-import { computeReferenceSchedule, computeSuggestedProposals, formatTime12h } from '../scheduler.js';
+import { computeReferenceSchedule, computeSuggestedProposals, formatTime12h, classifyPeriod, parseLocalDateTime } from '../scheduler.js';
 import { store } from '../state.js';
 import { escapeHtml, showConfirmModal, showToast } from './components.js';
 import { openFoodSheet } from './sheetFood.js';
+import { openScheduleSheet } from './sheetSchedule.js';
 
 let activeDraft = null;
 let activeDraftMedId = null;
@@ -256,7 +257,7 @@ export function renderScreenMedForm(container, state) {
                   <div class="grid ${!isLiquid ? 'grid-cols-2' : 'grid-cols-1'} gap-2.5">
                     <div>
                       <label for="med-duration-days" class="block text-xs font-bold text-slate-800 mb-1">Duration (Days)</label>
-                      <input id="med-duration-days" type="number" min="1" step="1" value="${escapeHtml(rule.durationDays)}" class="touch-target w-full px-3 py-2 rounded-xl border ${formErrors.durationDays ? 'border-rose-500' : 'border-slate-300'} text-sm font-semibold" />
+                      <input id="med-duration-days" type="number" min="1" max="30" step="1" value="${escapeHtml(rule.durationDays)}" class="touch-target w-full px-3 py-2 rounded-xl border ${formErrors.durationDays ? 'border-rose-500' : 'border-slate-300'} text-sm font-semibold" />
                       ${formErrors.durationDays ? `<p class="text-[11px] font-semibold text-rose-600 mt-1">${escapeHtml(formErrors.durationDays)}</p>` : ''}
                     </div>
                     ${!isLiquid ? `
@@ -266,6 +267,17 @@ export function renderScreenMedForm(container, state) {
                         ${formErrors.envelopeQuantity ? `<p class="text-[11px] font-semibold text-rose-600 mt-1">${escapeHtml(formErrors.envelopeQuantity)}</p>` : ''}
                       </div>
                     ` : ''}
+                  </div>
+
+                  <div class="pt-1">
+                    <button type="button" id="btn-review-schedule-options" class="touch-target w-full py-2.5 px-4 rounded-xl border-2 border-teal-700 text-teal-800 font-bold text-xs hover:bg-teal-50">
+                      Review schedule options
+                    </button>
+                    ${draft.schedule ? `
+                      <div id="schedule-summary">
+                        ${escapeHtml(draft.schedule.label)} · ${draft.schedule.totals.scheduled} doses · Start ${escapeHtml(draft.schedule.input.startTime)}${draft.schedule.warning ? ` · ${escapeHtml(draft.schedule.warning)}` : ''}
+                      </div>
+                    ` : '<div id="schedule-summary" class="hidden"></div>'}
                   </div>
                 </div>
               ` : `
@@ -486,6 +498,15 @@ export function renderScreenMedForm(container, state) {
       });
     });
 
+    const clearSavedSchedule = () => {
+      draft.schedule = null;
+      const sumEl = container.querySelector('#schedule-summary');
+      if (sumEl) {
+        sumEl.classList.add('hidden');
+        sumEl.textContent = '';
+      }
+    };
+
     container.querySelectorAll('[data-interval-preset]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const p = btn.getAttribute('data-interval-preset');
@@ -493,28 +514,103 @@ export function renderScreenMedForm(container, state) {
         if (p !== 'custom') {
           draft.frequencyRule.intervalHours = Number(p);
         }
+        clearSavedSchedule();
         render();
       });
     });
 
     container.querySelector('#med-custom-interval')?.addEventListener('input', (e) => {
       draft.frequencyRule.intervalHours = e.target.value;
+      clearSavedSchedule();
     });
     container.querySelector('#med-start-date')?.addEventListener('change', (e) => {
       draft.frequencyRule.startDate = e.target.value;
+      clearSavedSchedule();
     });
     container.querySelector('#med-start-time')?.addEventListener('change', (e) => {
       draft.frequencyRule.startTime = e.target.value;
+      clearSavedSchedule();
       render();
     });
     container.querySelectorAll('[data-quick-time]').forEach((btn) => {
       btn.addEventListener('click', () => {
         draft.frequencyRule.startTime = btn.getAttribute('data-quick-time');
+        clearSavedSchedule();
         render();
       });
     });
     container.querySelector('#med-duration-days')?.addEventListener('input', (e) => {
       draft.frequencyRule.durationDays = Number(e.target.value);
+      clearSavedSchedule();
+    });
+    container.querySelector('#btn-review-schedule-options')?.addEventListener('click', () => {
+      const interval = Number(draft.frequencyRule?.intervalHours);
+      const startTime = String(draft.frequencyRule?.startTime || '');
+      if (!Number.isFinite(interval) || interval < 0.25 || !/^\d{2}:\d{2}$/.test(startTime)) {
+        showToast('Enter a valid interval (≥ 0.25 h) and start time first', 'error');
+        return;
+      }
+      const rawDays = Number(draft.frequencyRule?.durationDays);
+      const durationDays = Number.isInteger(rawDays) && rawDays >= 1 ? Math.min(30, rawDays) : 1;
+      draft.frequencyRule.durationDays = durationDays;
+
+      const existing = draft.schedule;
+      const input = {
+        intervalHours: interval,
+        startTime,
+        durationDays,
+        sleep: existing?.sleep ? { ...existing.sleep } : { enabled: true, from: '00:00', to: '06:00' },
+        mode: existing?.mode || 'exact',
+        freshStart: existing?.freshStart || null
+      };
+
+      openScheduleSheet({
+        med: draft,
+        input,
+        onStartTimeChange: (nextStart) => {
+          draft.frequencyRule.startTime = nextStart;
+          clearSavedSchedule();
+          const timeInp = container.querySelector('#med-start-time');
+          if (timeInp) timeInp.value = nextStart;
+        },
+        onSave: (savedSchedule, plan) => {
+          draft.schedule = savedSchedule;
+          const startDate = draft.frequencyRule.startDate || getLocalTodayISO();
+          const startDt = parseLocalDateTime(startDate, savedSchedule.input.startTime);
+          const events = [];
+          for (const dayObj of plan.days) {
+            const dDate = new Date(startDt.getFullYear(), startDt.getMonth(), startDt.getDate() + (dayObj.day - 1));
+            const dateISO = `${dDate.getFullYear()}-${String(dDate.getMonth() + 1).padStart(2, '0')}-${String(dDate.getDate()).padStart(2, '0')}`;
+            for (const dose of dayObj.doses) {
+              if (dose.ignored) continue;
+              const [hh, mm] = dose.time.split(':').map(Number);
+              const ts = parseLocalDateTime(dateISO, dose.time).getTime();
+              events.push({
+                eventId: `evt_${dose.index}`,
+                doseIndex: dose.index,
+                dayNumber: dayObj.day,
+                dateISO,
+                time24: dose.time,
+                timestampMs: ts,
+                period: classifyPeriod(hh),
+                isBlockedHour: dose.inSleep,
+                originalTimestampMs: ts,
+                deviationMinutes: 0,
+                elapsedMinutesFromPrev: dose.gapMinutes,
+                hasIntervalConflict: dose.inSleep,
+                conflictReason: dose.inSleep ? 'Inside sleep window' : null
+              });
+            }
+          }
+          draft.approvedSchedule = {
+            status: 'approved',
+            sourceType: savedSchedule.mode,
+            events,
+            approvedAt: new Date().toISOString()
+          };
+          render();
+        }
+      });
     });
     container.querySelector('#med-envelope-qty')?.addEventListener('input', (e) => {
       draft.envelopeQuantity = e.target.value === '' ? null : Number(e.target.value);
@@ -595,6 +691,14 @@ export function renderScreenMedForm(container, state) {
       draft.brandName = String(draft.brandName || '').trim();
       draft.strengthValue = Number(draft.strengthValue);
       draft.doseValue = Number(draft.doseValue);
+
+      if (draft.schedule && draft.approvedSchedule?.status === 'approved') {
+        store.upsertMedication(draft);
+        clearMedFormDraft();
+        store.setState({ draftMed: null, editingMedId: null, currentScreen: SCREENS.REVIEW });
+        showToast('Medication & schedule saved', 'success');
+        return;
+      }
 
       if (draft.scheduleMode === SCHEDULE_MODES.FIXED_INTERVAL) {
         draft.frequencyRule.intervalHours = Number(draft.frequencyRule.intervalHours);

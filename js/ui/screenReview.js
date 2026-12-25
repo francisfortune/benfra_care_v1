@@ -80,7 +80,7 @@ export function renderScreenReview(container, state) {
 
                     <div class="flex flex-wrap gap-1.5 text-[10px] font-bold">
                       <span class="px-2 py-0.5 rounded-full ${med.approvedSchedule?.status === 'approved' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
-                        Schedule: ${escapeHtml(med.approvedSchedule?.status || 'pending')}
+                        ${med.schedule?.label ? escapeHtml(med.schedule.label) : `Schedule: ${escapeHtml(med.approvedSchedule?.status || 'pending')}`}
                       </span>
                       <span class="px-2 py-0.5 rounded-full ${foodStatus === 'approved' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'}">
                         Food: ${escapeHtml(foodStatus)}
